@@ -6,7 +6,7 @@ same key. On top of that we implement snapshots by creating a file with all the 
 we've put in, together with their file names. Then we put that file in the database, 
 and the key we get back we call a snapshot/commit. Anyone who wants to look at your snapshot
 only has to lookup the key, get the list and then get the files listed in there.
-If we make the key the SHA256 hash of the binary blob we get "data integrity".
+If we make the key the SHA-1 hash of the binary blob we get "data integrity".
 
 Learning Git can be a bit tricky. There is a lot that does not make sense if you look at is
 as a VSC. I gave that up, and decided to learn Git by implementing a Git client. Lets start
