@@ -1,1 +1,1 @@
-This page is intentionally left empty.
+[Git for Java Developers](https://github.com/loefberg/nitwit/wiki/Git-for-Java-Developers)
