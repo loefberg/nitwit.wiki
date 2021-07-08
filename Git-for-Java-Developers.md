@@ -47,7 +47,7 @@ cluttered (pack). We can now get the content back, by running
 
 We can put data into the database, and we can get it out. 
 
-# cat-file 
+## cat-file 
 Jumping down a bit in the chapter to [Object Storage](https://git-scm.com/book/en/v2/Git-Internals-Git-Objects#_object_storage)
 we learn that the object files are compressed with DEFLATE, and the format is 
 
@@ -60,7 +60,7 @@ We can now write our own implementation of `cat-file`
 public static void main(String[] args) throws Exception {
     Path gitDir = Paths.get("temp/test/.git");
     Path objectFile = getObjectPath(gitDir, "d670460b4b4aece5915caf5c68d12f560a9fe3e4");
-    byte[] uncompressed = deflate(objectFile);
+    byte[] uncompressed = inflate(objectFile);
     int idx = indexOf(uncompressed, 0);
     String header = new String(uncompressed, 0, idx, StandardCharsets.UTF_8);
     String content = new String(uncompressed, idx + 1, uncompressed.length - idx - 1, StandardCharsets.UTF_8);
@@ -71,7 +71,7 @@ private static Path getObjectPath(Path gitDir, String hash) {
     return gitDir.resolve("objects").resolve(hash.substring(0, 2)).resolve(hash.substring(2));
 }
 
-private static byte[] deflate(Path file) throws IOException {
+private static byte[] inflate(Path file) throws IOException {
     try(var input = new InflaterInputStream(Files.newInputStream(file))) {
         return input.readAllBytes();
     }
@@ -84,5 +84,55 @@ private static int indexOf(byte[] arr, int searchElement) {
         }
     }
     return -1;
+}
+```
+
+## hash-object
+Writing the object to the database requires one more step, we have to calculate the SHA-1 hash for the header and the content.
+
+```java
+public static void main(String[] args) throws Exception {
+    Path gitDir = Paths.get("temp/test/.git");
+    byte[] content = "what is up, doc?".getBytes(StandardCharsets.UTF_8);
+    ByteArrayOutputStream out = new ByteArrayOutputStream();
+    out.write(String.format("blob %s\0", content.length).getBytes(StandardCharsets.UTF_8));
+    out.write(content);
+    out.close();
+    byte[] fileContent = out.toByteArray();
+    String hash = hash(fileContent);
+    deflate(fileContent, makeObjectPath(gitDir, hash));
+    System.out.println(hash);
+}
+
+private static final char[] HEX_ARRAY = "0123456789abcdef".toCharArray();
+private static String hash(byte[] content) {
+    byte[] hash;
+    try {
+        MessageDigest md = MessageDigest.getInstance("SHA-1");
+        hash = md.digest(content);
+    } catch (NoSuchAlgorithmException ex) {
+        throw new RuntimeException(ex);
+    }
+    char[] hexChars = new char[hash.length * 2];
+    for (int j = 0; j < hash.length; j++) {
+        int v = hash[j] & 0xFF;
+        hexChars[j * 2] = HEX_ARRAY[v >>> 4];
+        hexChars[j * 2 + 1] = HEX_ARRAY[v & 0x0F];
+    }
+    return new String(hexChars);
+}
+
+private static Path makeObjectPath(Path gitDir, String hash) throws IOException {
+    Path parent = gitDir.resolve("objects").resolve(hash.substring(0, 2));
+    if(!Files.exists(parent)) {
+        Files.createDirectory(parent);
+    }
+    return parent.resolve(hash.substring(2));
+}
+
+private static void deflate(byte[] content, Path file) throws IOException {
+    try(var output = new DeflaterOutputStream(Files.newOutputStream(file))) {
+        output.write(content);
+    }
 }
 ```
