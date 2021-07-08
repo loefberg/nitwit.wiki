@@ -1,1 +1,1 @@
-Welcome to the nitwit wiki!
+Behold Git - a database with snapshots. That's all it is. 
