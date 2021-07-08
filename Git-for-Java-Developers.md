@@ -17,7 +17,7 @@ There are two sets of git commands: porcelain and plumbing. The `git checkout` a
 the other things you've probably heard about are "porcelain" commands. We are not
 interested in them now. We'll start with the "plumbing" commands.
 
-# hash-object
+# Storing and retrieving data 
 We create a new git project and look in the .git/objects directory.
 
     # git init test
@@ -40,4 +40,49 @@ To limit the number of files in the `.git/objects` directory it creates a subdir
 based on the first two characters in the hash. This should limit the amount of 
 subdirectories to 256 (0xff). Presumably there can be an a lot of files in each
 subdirectory, but Git has a mechanism for packing files together when it becomes
-cluttered (pack).
+cluttered (pack). We can now get the content back, by running
+
+    # git cat-file -p d670460b4b4aece5915caf5c68d12f560a9fe3e4
+    test content
+
+We can put data into the database, and we can get it out. 
+
+# cat-file 
+Jumping down a bit in the chapter to [Object Storage](https://git-scm.com/book/en/v2/Git-Internals-Git-Objects#_object_storage)
+we learn that the object files are compressed with DEFLATE, and the format is 
+
+    format = header ' ' '\0' content
+    header = type length
+
+We can now write our own implementation of `cat-file`
+
+```java
+public static void main(String[] args) throws Exception {
+    Path gitDir = Paths.get("temp/test/.git");
+    Path objectFile = getObjectPath(gitDir, "d670460b4b4aece5915caf5c68d12f560a9fe3e4");
+    byte[] uncompressed = deflate(objectFile);
+    int idx = indexOf(uncompressed, 0);
+    String header = new String(uncompressed, 0, idx, StandardCharsets.UTF_8);
+    String content = new String(uncompressed, idx + 1, uncompressed.length - idx - 1, StandardCharsets.UTF_8);
+    System.out.println(content);
+}
+
+private static Path getObjectPath(Path gitDir, String hash) {
+    return gitDir.resolve("objects").resolve(hash.substring(0, 2)).resolve(hash.substring(2));
+}
+
+private static byte[] deflate(Path file) throws IOException {
+    try(var input = new InflaterInputStream(Files.newInputStream(file))) {
+        return input.readAllBytes();
+    }
+}
+
+private static int indexOf(byte[] arr, int searchElement) {
+    for(int i = 0; i < arr.length; i++) {
+        if(arr[i] == searchElement) {
+            return i;
+        }
+    }
+    return -1;
+}
+```
