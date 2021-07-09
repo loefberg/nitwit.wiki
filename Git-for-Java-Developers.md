@@ -88,7 +88,8 @@ private static int indexOf(byte[] arr, int searchElement) {
 ```
 
 ## hash-object
-Writing the object to the database requires one more step, we have to calculate the SHA-1 hash for the header and the content.
+Writing the object to the database is the reverse of reading it, with the added step that we have to calculate the SHA-1 hash. 
+The hash is calculated on the header and the content.
 
 ```java
 public static void main(String[] args) throws Exception {
@@ -136,3 +137,8 @@ private static void deflate(byte[] content, Path file) throws IOException {
     }
 }
 ```
+
+We can now read and write data from the database. In the next step we will
+use this to create a filesystem.
+
+# Creating a filesystem
