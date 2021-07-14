@@ -45,7 +45,7 @@ cluttered (pack). We can now get the content back, by running
     # git cat-file -p d670460b4b4aece5915caf5c68d12f560a9fe3e4
     test content
 
-We can put data into the database, and we can get it out. 
+Using the plumbing commands we read and write to the database.
 
 ## cat-file 
 Jumping down a bit in the chapter to [Object Storage](https://git-scm.com/book/en/v2/Git-Internals-Git-Objects#_object_storage)
@@ -54,7 +54,7 @@ we learn that the object files are compressed with DEFLATE, and the format is
     format = header ' ' '\0' content
     header = type length
 
-We can now write our own implementation of `cat-file`
+Lets implement our own `cat-file`
 
 ```java
 public static void main(String[] args) throws Exception {
